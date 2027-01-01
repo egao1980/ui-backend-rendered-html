@@ -117,6 +117,19 @@
     (show page run)
     (ok (eq :light (core:rendered-backend-scheme backend)) "but not when it was given")))
 
+(deftest another-look-measures-nothing
+  (multiple-value-bind (page run) (make-session)
+    (show page run)
+    (flet ((work ()
+             (list (getf (core:rendered-counts run) :layouts)
+                   (length (calls page "canvas.measure")))))
+      (let ((before (work)) (drawn (length (calls page "canvas.draw"))))
+        (dolist (look '("dark" "light"))
+          (send page (event "appearance" "appearance" look))
+          (show page run))
+        (ok (equal before (work)) "no layout and no text")
+        (ok (= 2 (- (length (calls page "canvas.draw")) drawn)) "and a frame each")))))
+
 (deftest what-came-before-a-run
   (let ((page (make-page)) (program (make-instance 'form)))
     (open-page page)
