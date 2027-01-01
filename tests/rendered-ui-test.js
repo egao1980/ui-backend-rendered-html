@@ -185,6 +185,21 @@ test('tells a new size, the last one only', async () => {
 
 // ---- the pointer ----
 
+test('another ratio with the same size is told, and the next one too', async () => {
+  const page = await makePage();
+  const ratio = async (value) => {
+    page.window.devicePixelRatio = value;
+    const list = page.window.media.filter((m) => m.media.includes('resolution')).at(-1);
+    for (const l of list.listeners) l.listener({ type: 'change' });
+    await tick();
+  };
+  await ratio(1);
+  await ratio(3);
+  assert.deepEqual(page.events(), [
+    { type: 'resize', width: 25600, height: 19200, pixelWidth: 400, pixelHeight: 300, ratio: 1024 },
+    { type: 'resize', width: 25600, height: 19200, pixelWidth: 1200, pixelHeight: 900, ratio: 3072 }]);
+});
+
 test('moves are merged and wait for a frame; a press takes them along', async () => {
   const page = await makePage();
   page.canvas.fire('pointermove', at(1, 1));
@@ -351,6 +366,18 @@ test('a note takes no focus that is elsewhere', async () => {
 });
 
 // ---- text ----
+
+test('the focus given to the stage goes on to the field', async () => {
+  const page = await makePage();
+  await page.type(TEXT);
+  const field = page.field();
+  page.stage.focus(); await tick();
+  assert.equal(page.field(), field, 'from the field');
+  page.outside.focus(); page.stage.focus(); await tick();
+  assert.equal(page.field(), field, 'from outside');
+  assert.deepEqual(page.events(), [{ type: 'focus', focused: true }, { type: 'focus', focused: false },
+    { type: 'focus', focused: true }]);
+});
 
 test('the field: a textarea, a password field for a secret, over the caret', async () => {
   const page = await makePage();

@@ -9,9 +9,19 @@
                (:version "canvas-backend-html" "0.2.0")
                (:version "js-bridge-protocol" "0.2.0")
                (:version "concurrency-protocol" "0.5.0"))
-  :pathname "src"
   :serial t
-  :components ((:file "package"))
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "conditions")
+                             (:file "events")
+                             (:file "display")
+                             (:file "backend")
+                             (:file "loop")
+                             (:file "modules")))
+               ;; The file of the registered JavaScript module.
+               (:module "js"
+                :components ((:static-file "rendered-ui.js"))))
   :in-order-to ((test-op (test-op "ui-backend-rendered-html/tests"))))
 
 (defsystem "ui-backend-rendered-html/tests"
