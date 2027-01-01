@@ -1,0 +1,14 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  # SBCL on Linux, macOS and Windows, on the loopback bridge; the JavaScript half under Node.js
+  # with a small DOM of its own. In a browser: harness/web-worker-drawn-ui of cl-stack-demos.
+  test:
+    uses: egao1980/cl-repository/.github/workflows/test-system.yml@main
