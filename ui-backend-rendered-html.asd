@@ -1,10 +1,10 @@
 (defsystem "ui-backend-rendered-html"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "The drawn widgets of ui-backend-rendered in a browser: a Lisp image in a web worker runs a ui-protocol program, draws it on a canvas of the page and takes the page's pointer, keys, text and input methods"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "ui-protocol" "0.23.0")
-               (:version "ui-backend-rendered" "0.1.3")
+               (:version "ui-backend-rendered" "0.1.4")
                (:version "canvas-protocol" "0.22.0")
                (:version "canvas-backend-html" "0.2.0")
                (:version "js-bridge-protocol" "0.2.0")
