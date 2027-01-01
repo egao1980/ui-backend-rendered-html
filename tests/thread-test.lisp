@@ -45,6 +45,20 @@
         (ok (hash-table-p ended))
         (ok (eq :null (gethash "error" ended)))))))
 
+(deftest the-end-of-a-run-wakes-its-loop
+  ;; where threads are fibers ui-protocol takes each for the run's, so UI-STOP ends the run in
+  ;; the thread that calls it and queues nothing (ui-protocol#140)
+  (multiple-value-bind (page backend thread drawn) (start-session)
+    (open-page page)
+    (ok (next-frame page drawn))
+    (threads:thread-sleep 1/10)
+    (flet ((turns () (getf (html-frame-statistics backend) :turns)))
+      (let ((before (turns)))
+        (ui:backend-quit backend)
+        (ok (eventually (lambda () (> (turns) before)) 2))))
+    (ui:ui-stop (html-backend-run backend))
+    (ok (threads:join-thread thread :timeout 10))))
+
 (deftest a-run-that-fails
   (multiple-value-bind (page backend thread drawn) (start-session)
     (open-page page)
