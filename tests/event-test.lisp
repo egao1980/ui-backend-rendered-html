@@ -1,0 +1,86 @@
+(in-package #:ui-backend-rendered-html/tests)
+
+;;; One event of the page as events of the core, without a run.
+
+(deftest-parametrize what-an-event-says
+    ((event expected)
+     :ids ("down" "down with more" "up" "other button" "clicks above 3" "clicks below 1" "move"
+           "leave" "wheel" "fraction" "key" "key again" "modifier alone" "altgr" "text" "no text"
+           "composition" "composition without a range" "commit" "empty commit" "focus" "blur"
+           "resize" "hidden page" "appearance" "paste")
+     ((event "down" "x" 640 "y" 128 "button" 0)
+      '((:pointer-down :x 10 :y 2 :button :left :modifiers () :clicks 1)))
+     ((event "down" "x" 640 "y" 128 "button" 2 "clicks" 2 "mods" #("shift" "meta"))
+      '((:pointer-down :x 10 :y 2 :button :right :modifiers (:shift :meta) :clicks 2)))
+     ((event "up" "x" 0 "y" 0 "button" 1 "clicks" 1)
+      '((:pointer-up :x 0 :y 0 :button :middle :modifiers () :clicks 1)))
+     ((event "down" "x" 0 "y" 0 "button" 3) '())
+     ((event "down" "x" 0 "y" 0 "button" 0 "clicks" 7)
+      '((:pointer-down :x 0 :y 0 :button :left :modifiers () :clicks 3)))
+     ((event "up" "x" 0 "y" 0 "button" 0 "clicks" 0)
+      '((:pointer-up :x 0 :y 0 :button :left :modifiers () :clicks 1)))
+     ((event "move" "x" -64 "y" 64 "mods" #("control" "alt"))
+      '((:pointer-move :x -1 :y 1 :modifiers (:control :alt))))
+     ((event "leave") '((:pointer-leave)))
+     ((event "wheel" "x" 64 "y" 64 "dx" 0 "dy" 3840)
+      '((:wheel :x 1 :y 1 :dx 0 :dy 60 :modifiers ())))
+     ((event "move" "x" 33 "y" 1) '((:pointer-move :x 33/64 :y 1/64 :modifiers ())))
+     ((event "key" "key" "s" "mods" #("control")) '((:key :chord "Ctrl+s" :action :press)))
+     ((event "key" "key" "ArrowDown" "repeat" t) '((:key :chord "ArrowDown" :action :repeat)))
+     ((event "key" "key" "Shift" "mods" #("shift")) '())
+     ((event "key" "key" "@" "mods" #("control" "alt") "altGraph" t) '())
+     ((event "text" "text" "é") '((:text :text "é")))
+     ((event "text" "text" "") '())
+     ((event "composition" "id" 1 "text" "にほ" "start" 1 "length" 1)
+      '((:composition :text "にほ" :start 1 :length 1)))
+     ((event "composition" "id" 1 "text" "に" "start" :null "length" :null)
+      '((:composition :text "に" :start nil :length nil)))
+     ((event "commit" "id" 1 "text" "日本")
+      '((:composition :text "" :start nil :length nil) (:text :text "日本")))
+     ((event "commit" "id" 1 "text" "") '((:composition :text "" :start nil :length nil)))
+     ((event "focus" "focused" t) '((:window-focus :focused t)))
+     ((event "focus" "focused" nil) '((:window-focus :focused nil)))
+     ((event "resize" "width" 32000 "height" 19200 "pixelWidth" 750 "pixelHeight" 450
+             "ratio" 1536)
+      '((:resize :width 500 :height 300) (:scale :scale 3/2)))
+     ((event "resize" "width" 0 "height" 0 "pixelWidth" 0 "pixelHeight" 0 "ratio" 1024) '())
+     ((event "appearance" "appearance" "dark") '((:appearance :appearance :dark)))
+     ((event "paste" "text" "x") '((:key :chord "Ctrl+v" :action :press))))
+  (ok (equal expected (html-events event))))
+
+(deftest paste-on-a-mac
+  (ok (equal '((:key :chord "Meta+v" :action :press))
+             (html-events (event "paste" "text" "x") :platform :apple))))
+
+(deftest-parametrize what-is-no-event
+    ((event type)
+     :ids ("no object" "no type" "unknown type" "no place" "a float" "a text for a number"
+           "unknown modifier" "no button" "no text" "number for a text" "no id" "negative start"
+           "no key" "negative size" "no ratio" "unknown appearance")
+     ("down" nil)
+     ((object "x" 1) nil)
+     ((event "jump") "jump")
+     ((event "down" "button" 0) "down")
+     ((event "move" "x" 1.5d0 "y" 1) "move")
+     ((event "move" "x" "1" "y" 1) "move")
+     ((event "move" "x" 1 "y" 1 "mods" #("hyper")) "move")
+     ((event "down" "x" 1 "y" 1) "down")
+     ((event "text") "text")
+     ((event "text" "text" 5) "text")
+     ((event "composition" "text" "a") "composition")
+     ((event "composition" "id" 1 "text" "a" "start" -1 "length" 0) "composition")
+     ((event "key") "key")
+     ((event "resize" "width" -1 "height" 1 "pixelWidth" 1 "pixelHeight" 1 "ratio" 1024) "resize")
+     ((event "resize" "width" 1 "height" 1 "pixelWidth" 1 "pixelHeight" 1 "ratio" 0) "resize")
+     ((event "appearance" "appearance" "sepia") "appearance"))
+  (let ((condition (handler-case (progn (html-events event) nil)
+                     (malformed-page-event (c) c))))
+    (ok condition)
+    (ok (equal type (and condition (malformed-page-event-type condition))))
+    (ok (typep condition 'html-ui-error))))
+
+(deftest a-report-has-no-text-of-a-person
+  (let ((condition (handler-case (html-events (event "composition" "id" "x" "text" "hunter2"))
+                     (malformed-page-event (c) c))))
+    (ok (search "composition" (princ-to-string condition)))
+    (ng (search "hunter2" (princ-to-string condition)))))
